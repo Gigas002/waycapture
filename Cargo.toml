@@ -1,0 +1,44 @@
+[workspace]
+resolver = "3"
+members = [
+	"crates/waycapture-core",
+	"crates/waycapture-wayland",
+	"crates/waycapture-kwin",
+]
+
+[workspace.package]
+authors = ["Shinyzenith <https://aakash.is-a.dev>"]
+homepage = "https://waycrate.github.io"
+description = "Screen capture for Wayland compositors: geometry, ext-image-copy-capture, KWin."
+keywords = ["screenshot", "wayland", "wlroots", "wayshot"]
+repository = "https://github.com/gigas002/waycapture"
+version = "0.1.0"
+edition = "2024"
+
+[workspace.dependencies]
+waycapture-core = { version = "0.1.0", path = "./crates/waycapture-core" }
+drm = "0.15"
+# The fork on `drm` 0.15, so one `drm` is built, until crates.io `gbm` updates
+# (DECISIONS.md, 2026-12-13).
+gbm = { version = "0.18.0", git = "https://github.com/alterization/g", branch = "master" }
+image = { version = "0.25", default-features = false }
+memmap2 = "0.9"
+rustix = "1.1"
+smithay-client-toolkit = { version = "0.21", default-features = false }
+tempfile = "3.27"
+thiserror = "2"
+# KWin's ScreenShot2 (waycapture-kwin): blocking calls; async-io, not tokio.
+zbus = { version = "5.19", default-features = false, features = ["blocking-api", "async-io"] }
+tracing = "0.1"
+wayland-backend = { version = "0.3", features = ["client_system"] }
+wayland-client = "0.31"
+wayland-protocols = "0.32"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+# Denied, not forbidden: mapping SHM frames, EGL/GL FFI, and fork for the notification
+# daemon need localized `unsafe` blocks allowed at their call sites.
+unsafe_code = "deny"
+
+[profile.release]
+strip = true
