@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- waycapture-wayland: `capture_output_buffer_dmabuf` takes the transform the capture frame
+  reports, as the shm capture does, not the output's: a frozen rotated output showed
+  turned. `DMAFrameGuard` gains `transform`.
+
 ### Added
 
 - waycapture-wayland: `WayshotConnection::dmabuf_render_node`, the render node of the GPU

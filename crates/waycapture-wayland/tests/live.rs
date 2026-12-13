@@ -450,6 +450,22 @@ fn the_compositor_names_its_gpu_and_outputs_are_captured_into_dmabufs() {
 
 #[cfg(feature = "dmabuf")]
 #[test]
+fn a_dmabuf_buffer_carries_the_transform_the_frame_reports_not_the_output_s() {
+    let sway = waycapture_wayland::sway_gpu_or_skip!(ROTATED_HIDPI);
+    let mut conn = sway.wayshot();
+    assert!(conn.use_compositor_dmabuf().expect("ask for the device"));
+    let mut output = conn.get_all_outputs()[0].clone();
+    // The frame says how the buffer is turned; an output's transform can disagree (Hyprland).
+    output.info.transform = waycapture_core::Transform::Normal;
+    let buffer = conn
+        .capture_output_buffer_dmabuf(&output, false)
+        .expect("dmabuf buffer capture");
+    assert!(buffer.is_dmabuf());
+    assert_eq!(buffer.transform(), waycapture_core::Transform::Rotate90);
+}
+
+#[cfg(feature = "dmabuf")]
+#[test]
 fn a_software_compositor_without_a_device_keeps_captures_in_shm() {
     let sway = sway_or_skip!(ONE);
     let mut conn = sway.wayshot();

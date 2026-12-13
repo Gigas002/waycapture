@@ -130,7 +130,10 @@ fn dma_frame_guard_drop_destroys_buffer() {
 
     let conn = dummy_conn();
     let buffer: WlBuffer = inert(&conn);
-    let guard = DMAFrameGuard { buffer };
+    let guard = DMAFrameGuard {
+        buffer,
+        transform: None,
+    };
     drop(guard);
 }
 

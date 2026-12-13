@@ -122,6 +122,8 @@ impl Drop for FrameGuard {
 pub struct DMAFrameGuard {
     /// Captured Wayland DMA-BUF buffer.
     pub buffer: WlBuffer,
+    /// Optional buffer transform reported by the capture protocol.
+    pub transform: Option<wl_output::Transform>,
 }
 
 #[cfg(feature = "dmabuf")]

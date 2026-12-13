@@ -527,7 +527,11 @@ impl WayshotConnection {
         let target = WayshotTarget::Screen(output.wl_output.clone());
         let (_, guard, bo) = self.capture_target_frame_dmabuf(&target, cursor_overlay, None)?;
         Ok(CapturedBuffer {
-            transform: output.info.transform,
+            // The frame's own transform first: the output's isn't always how the buffer is
+            // turned (Hyprland).
+            transform: guard
+                .transform
+                .map_or(output.info.transform, wl_transform_to_core),
             memory: Memory::Dmabuf { guard, _memory: bo },
         })
     }
@@ -820,8 +824,9 @@ impl WayshotConnection {
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
         let dmabuf_wlbuf = self.dmabuf_buffer(fd, stride, modifier, &frame_format)?;
         // Destroyed on failure too.
-        let guard = DMAFrameGuard {
+        let mut guard = DMAFrameGuard {
             buffer: dmabuf_wlbuf,
+            transform: None,
         };
         frame.attach_buffer(&guard.buffer);
         frame.capture();
@@ -839,6 +844,7 @@ impl WayshotConnection {
                     FrameState::Finished => {
                         event_queue.roundtrip(&mut state)?;
                         tracing::trace!("Frame copy finished");
+                        guard.transform = state.transform;
                         return Ok(guard);
                     }
                 }
