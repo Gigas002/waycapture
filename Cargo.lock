@@ -662,7 +662,7 @@ dependencies = [
 
 [[package]]
 name = "waycapture-core"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "image",
  "thiserror",
@@ -670,7 +670,7 @@ dependencies = [
 
 [[package]]
 name = "waycapture-kwin"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "tempfile",
  "thiserror",
@@ -681,7 +681,7 @@ dependencies = [
 
 [[package]]
 name = "waycapture-wayland"
-version = "0.1.1"
+version = "0.2.0"
 dependencies = [
  "drm",
  "gbm",

@@ -22,7 +22,7 @@ The default feature is `capture`. This crate makes no images and encodes nothing
 captures come back as `waycapture_core::Frame`s.
 
 ```toml
-waycapture-wayland = { version = "0.1", default-features = false, features = ["capture"] }
+waycapture-wayland = { version = "0.2", default-features = false, features = ["capture"] }
 ```
 
 | Feature      | Default | What it enables                                                            | Extra dependencies      |
