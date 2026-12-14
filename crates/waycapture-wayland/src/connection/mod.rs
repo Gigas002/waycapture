@@ -57,13 +57,13 @@ mod tests;
 /// # Example usage
 ///
 /// ```ignore
-/// use waycapture_wayland::WayshotConnection;
-/// let wayshot_connection = WayshotConnection::new()?;
+/// use waycapture_wayland::CaptureConnection;
+/// let capture_connection = CaptureConnection::new()?;
 /// // One frame per output; `waycapture_core::compose::compose` makes the image.
-/// let shot = wayshot_connection.screenshot_all(false)?;
+/// let shot = capture_connection.screenshot_all(false)?;
 /// ```
 #[derive(Debug)]
-pub struct WayshotConnection {
+pub struct CaptureConnection {
     /// Underlying Wayland client connection.
     pub conn: Connection,
     /// Registry globals advertised by the compositor.
@@ -75,13 +75,13 @@ pub struct WayshotConnection {
     toplevel_capture_support: bool,
     #[cfg(feature = "dmabuf")]
     pub(crate) find_dmabuf: bool,
-    pub(crate) registers: WayshotRegisters,
+    pub(crate) registers: CaptureGlobals,
 }
 
 /// An in-flight capture frame from `ext-image-copy-capture`.
-pub struct WayshotFrame(ExtImageCopyCaptureFrameV1);
+pub struct CaptureFrame(ExtImageCopyCaptureFrameV1);
 
-impl WayshotFrame {
+impl CaptureFrame {
     /// Destroy a frame that won't be copied (after reading the formats from
     /// its state). `wayland-client` doesn't destroy it when it is dropped.
     pub fn destroy(self) {
@@ -91,26 +91,26 @@ impl WayshotFrame {
 
 /// Target for capture: either a whole output or a single toplevel window.
 #[derive(Debug, Clone)]
-pub enum WayshotTarget {
+pub enum CaptureTarget {
     /// Capture an entire Wayland output (`wl_output`).
     Screen(WlOutput),
     /// Capture a foreign toplevel window (`ext_foreign_toplevel_handle_v1`).
     Toplevel(ExtForeignToplevelHandleV1),
 }
 
-impl From<Output> for WayshotTarget {
+impl From<Output> for CaptureTarget {
     fn from(value: Output) -> Self {
         Self::Screen(value.wl_output.clone())
     }
 }
 
-impl From<TopLevel> for WayshotTarget {
+impl From<TopLevel> for CaptureTarget {
     fn from(value: TopLevel) -> Self {
         Self::Toplevel(value.handle.clone())
     }
 }
 
-impl WayshotTarget {
+impl CaptureTarget {
     /// Check if the target is alive or dead.
     ///
     /// After a failed capture, this tells a closed target from other failures.
@@ -121,18 +121,18 @@ impl WayshotTarget {
         }
     }
 
-    /// Returns `true` if this target is a [`WayshotTarget::Screen`].
+    /// Returns `true` if this target is a [`CaptureTarget::Screen`].
     pub fn is_screen(&self) -> bool {
-        matches!(self, WayshotTarget::Screen(_))
+        matches!(self, CaptureTarget::Screen(_))
     }
 
-    /// Returns `true` if this target is a [`WayshotTarget::Toplevel`].
+    /// Returns `true` if this target is a [`CaptureTarget::Toplevel`].
     pub fn is_toplevel(&self) -> bool {
-        matches!(self, WayshotTarget::Toplevel(_))
+        matches!(self, CaptureTarget::Toplevel(_))
     }
 }
 
-pub(crate) struct WayshotRegisters {
+pub(crate) struct CaptureGlobals {
     pub capture_event_queue: RefCell<EventQueue<CaptureFrameState>>,
     pub registry_queue: EventQueue<RegistryLists>,
     pub lists: RegistryLists,
@@ -142,9 +142,9 @@ pub(crate) struct WayshotRegisters {
     pub toplevel_source_manager: Option<ExtForeignToplevelImageCaptureSourceManagerV1>,
 }
 
-impl std::fmt::Debug for WayshotRegisters {
+impl std::fmt::Debug for CaptureGlobals {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_tuple("wayshot_registers")
+        f.debug_tuple("capture_globals")
             .field(&format_args!("capture_event_queue"))
             .field(&format_args!("registry_queue"))
             .field(&self.lists.outputs)
@@ -169,7 +169,7 @@ pub struct Shot {
     pub max_scale: f64,
 }
 
-impl WayshotConnection {
+impl CaptureConnection {
     /// Connects to the default Wayland display from the environment (`WAYLAND_DISPLAY` / `WAYLAND_SOCKET`).
     pub fn new() -> Result<Self> {
         Self::from_connection(crate::connect(None)?)
@@ -206,7 +206,7 @@ impl WayshotConnection {
         globals: &GlobalList,
         registry_queue: EventQueue<RegistryLists>,
         lists: RegistryLists,
-    ) -> Result<WayshotRegisters> {
+    ) -> Result<CaptureGlobals> {
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
 
         // A missing global is named: the compositor can't capture without it.
@@ -235,7 +235,7 @@ impl WayshotConnection {
                 .map_err(missing("wl_shm"))?,
         );
 
-        Ok(WayshotRegisters {
+        Ok(CaptureGlobals {
             capture_event_queue: RefCell::new(capture_event_queue),
             registry_queue,
             lists,
@@ -271,13 +271,13 @@ impl WayshotConnection {
         Ok(initial_state)
     }
 
-    /// Clones this [`WayshotConnection`] sharing the underlying Wayland connection
+    /// Clones this [`CaptureConnection`] sharing the underlying Wayland connection
     /// and bound protocol proxies, with fresh event queues and reset DMA-BUF state.
     pub fn try_clone(&self) -> Result<Self> {
         let conn = self.conn.clone();
         let (globals, registry_queue, lists) = Self::init_registry(&conn)?;
         let capture_event_queue = conn.new_event_queue::<CaptureFrameState>();
-        let registers = WayshotRegisters {
+        let registers = CaptureGlobals {
             capture_event_queue: RefCell::new(capture_event_queue),
             registry_queue,
             lists,
@@ -346,7 +346,7 @@ impl WayshotConnection {
         false
     }
 
-    /// Creates a [`WayshotConnection`] with DMA-BUF support initialized on `device_path`
+    /// Creates a [`CaptureConnection`] with DMA-BUF support initialized on `device_path`
     /// (for example `"/dev/dri/renderD128"`).
     #[cfg(feature = "dmabuf")]
     pub fn from_connection_with_dmabuf<P: AsRef<Path>>(
@@ -440,14 +440,14 @@ impl WayshotConnection {
 
     /// Query which `wl_shm::Format` values the compositor supports for `target`
     /// by performing a trial capture frame request.
-    pub fn get_available_frame_formats(&self, target: &WayshotTarget) -> Result<Vec<FrameFormat>> {
+    pub fn get_available_frame_formats(&self, target: &CaptureTarget) -> Result<Vec<FrameFormat>> {
         let state = match target {
-            WayshotTarget::Screen(output) => {
+            CaptureTarget::Screen(output) => {
                 let (state, frame) = self.capture_output_frame_get_state(output, 0, None)?;
                 frame.destroy();
                 state
             }
-            WayshotTarget::Toplevel(toplevel) => {
+            CaptureTarget::Toplevel(toplevel) => {
                 let (state, frame) = self.capture_toplevel_frame_get_state(toplevel, false)?;
                 frame.destroy();
                 state
@@ -524,7 +524,7 @@ impl WayshotConnection {
         output: &Output,
         cursor_overlay: bool,
     ) -> Result<CapturedBuffer> {
-        let target = WayshotTarget::Screen(output.wl_output.clone());
+        let target = CaptureTarget::Screen(output.wl_output.clone());
         let (_, guard, bo) = self.capture_target_frame_dmabuf(&target, cursor_overlay, None)?;
         Ok(CapturedBuffer {
             // The frame's own transform first: the output's isn't always how the buffer is
@@ -634,8 +634,8 @@ impl WayshotConnection {
     }
 
     /// The render node (`/dev/dri/renderD128`) of the GPU this connection's dmabufs are
-    /// on: the compositor's after [`WayshotConnection::use_compositor_dmabuf`], or the one
-    /// given to [`WayshotConnection::from_connection_with_dmabuf`]. `None` before either.
+    /// on: the compositor's after [`CaptureConnection::use_compositor_dmabuf`], or the one
+    /// given to [`CaptureConnection::from_connection_with_dmabuf`]. `None` before either.
     /// A GPU backend reading the buffers back belongs on it.
     #[cfg(feature = "dmabuf")]
     pub fn dmabuf_render_node(&self) -> Option<&Path> {
@@ -670,7 +670,7 @@ impl WayshotConnection {
     #[cfg(feature = "dmabuf")]
     pub fn capture_target_frame_dmabuf(
         &self,
-        target: &WayshotTarget,
+        target: &CaptureTarget,
         cursor_overlay: bool,
         capture_region: Option<EmbeddedRegion>,
     ) -> Result<(DMAFrameFormat, DMAFrameGuard, BufferObject<()>)> {
@@ -727,7 +727,7 @@ impl WayshotConnection {
         mut state: CaptureFrameState,
         cursor_overlay: i32,
         output: &WlOutput,
-    ) -> Result<(CaptureFrameState, WayshotFrame)> {
+    ) -> Result<(CaptureFrameState, CaptureFrame)> {
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
         let manager = &self.registers.image_copy_capture_manager;
         let qh = event_queue.handle();
@@ -754,7 +754,7 @@ impl WayshotConnection {
             state.formats
         );
 
-        Ok((state, WayshotFrame(frame)))
+        Ok((state, CaptureFrame(frame)))
     }
 
     fn capture_output_frame_get_state_shm(
@@ -762,7 +762,7 @@ impl WayshotConnection {
         output: &WlOutput,
         cursor_overlay: i32,
         capture_region: Option<EmbeddedRegion>,
-    ) -> Result<(CaptureFrameState, WayshotFrame, FrameFormat)> {
+    ) -> Result<(CaptureFrameState, CaptureFrame, FrameFormat)> {
         let (state, frame) =
             self.capture_output_frame_get_state(output, cursor_overlay, capture_region)?;
         let Some(frame_format) = pick_shm_format(&state.formats) else {
@@ -778,15 +778,15 @@ impl WayshotConnection {
     /// Starts a capture on `target` and waits for the compositor to advertise its buffer formats.
     pub fn capture_target_frame_get_state(
         &self,
-        target: &WayshotTarget,
+        target: &CaptureTarget,
         cursor_overlay: bool,
         capture_region: Option<EmbeddedRegion>,
-    ) -> Result<(CaptureFrameState, WayshotFrame)> {
+    ) -> Result<(CaptureFrameState, CaptureFrame)> {
         match target {
-            WayshotTarget::Screen(output) => {
+            CaptureTarget::Screen(output) => {
                 self.capture_output_frame_get_state(output, cursor_overlay as i32, capture_region)
             }
-            WayshotTarget::Toplevel(toplevel) => {
+            CaptureTarget::Toplevel(toplevel) => {
                 self.capture_toplevel_frame_get_state(toplevel, cursor_overlay)
             }
         }
@@ -798,7 +798,7 @@ impl WayshotConnection {
         output: &WlOutput,
         cursor_overlay: i32,
         _capture_region: Option<EmbeddedRegion>,
-    ) -> Result<(CaptureFrameState, WayshotFrame)> {
+    ) -> Result<(CaptureFrameState, CaptureFrame)> {
         let state = CaptureFrameState::new(self.need_try_find_gbm());
         self.capture_output_frame_get_state_ext(state, cursor_overlay, output)
     }
@@ -808,7 +808,7 @@ impl WayshotConnection {
     fn capture_output_frame_inner_dmabuf<T: AsFd>(
         &self,
         mut state: CaptureFrameState,
-        frame: WayshotFrame,
+        frame: CaptureFrame,
         frame_format: DMAFrameFormat,
         stride: u32,
         modifier: u64,
@@ -872,7 +872,7 @@ impl WayshotConnection {
     fn image_copy_frame_inner<T: AsFd>(
         &self,
         state: CaptureFrameState,
-        frame: WayshotFrame,
+        frame: CaptureFrame,
         frame_format: FrameFormat,
         fd: T,
     ) -> Result<FrameGuard> {
@@ -1117,7 +1117,7 @@ impl WayshotConnection {
         &self,
         toplevel: &ExtForeignToplevelHandleV1,
         cursor_overlay: bool,
-    ) -> Result<(CaptureFrameState, WayshotFrame)> {
+    ) -> Result<(CaptureFrameState, CaptureFrame)> {
         let mut state = CaptureFrameState::new(self.need_try_find_gbm());
         let mut event_queue = self.registers.capture_event_queue.borrow_mut();
         let qh = event_queue.handle();
@@ -1153,7 +1153,7 @@ impl WayshotConnection {
             return Err(Error::FramecopyFailed);
         }
 
-        Ok((state, WayshotFrame(frame)))
+        Ok((state, CaptureFrame(frame)))
     }
 
     /// Captures a toplevel window into a shared memory buffer backed by `fd`.
@@ -1219,7 +1219,7 @@ impl WayshotConnection {
         &self,
         toplevel: &ExtForeignToplevelHandleV1,
         cursor_overlay: bool,
-    ) -> Result<(CaptureFrameState, WayshotFrame, FrameFormat)> {
+    ) -> Result<(CaptureFrameState, CaptureFrame, FrameFormat)> {
         let (state, frame) = self.capture_toplevel_frame_get_state(toplevel, cursor_overlay)?;
         let Some(frame_format) = pick_shm_format(&state.formats) else {
             frame.destroy();

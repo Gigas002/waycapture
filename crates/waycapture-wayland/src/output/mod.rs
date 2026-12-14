@@ -87,7 +87,7 @@ pub fn info(info: &smithay_client_toolkit::output::OutputInfo) -> OutputInfo {
 
 /// An output the compositor announced: its `wl_output` and its description.
 ///
-/// Obtain them from [`crate::list_outputs`], or `WayshotConnection::get_all_outputs`
+/// Obtain them from [`crate::list_outputs`], or `CaptureConnection::get_all_outputs`
 /// with `capture`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Output {
@@ -98,7 +98,7 @@ pub struct Output {
 }
 
 /// Lightweight output descriptor carrying only a [`WlOutput`] and [`wl_output::Transform`]
-/// for `WayshotConnection::screenshot_single_output` (`capture`).
+/// for `CaptureConnection::screenshot_single_output` (`capture`).
 pub struct SingleOutputInfo {
     wl_output: WlOutput,
     transform: wl_output::Transform,

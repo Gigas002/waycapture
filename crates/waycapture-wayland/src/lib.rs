@@ -1,7 +1,7 @@
 //! `waycapture-wayland`: what the families share on Wayland. Without features: outputs as
 //! [`waycapture_core::OutputInfo`] ([`output`]) and shared memory for buffers ([`shm`]).
 //! With `capture`: screenshots over `ext-image-copy-capture`; start at
-//! `WayshotConnection`.
+//! `CaptureConnection`.
 
 #[cfg(feature = "capture")]
 mod buffer;
@@ -26,7 +26,7 @@ pub mod testing;
 #[cfg(feature = "capture")]
 pub use crate::{
     buffer::CapturedBuffer,
-    connection::{Shot, WayshotConnection, WayshotFrame, WayshotTarget},
+    connection::{CaptureConnection, CaptureFrame, CaptureTarget, Shot},
     region::{EmbeddedRegion, LogicalRegion, RegionCapturer, Size, TopLevel},
     screencopy::FrameMemory,
 };

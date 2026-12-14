@@ -1,6 +1,6 @@
 # waycapture-core
 
-The domain layer of [wayshot](https://github.com/waycrate/wayshot): pure geometry,
+The domain layer of screen capture: pure geometry,
 regions, output transforms, SHM pixel format conversion, stride-aware row extraction and
 cropping, resize filter planning and slurp geometry parsing.
 

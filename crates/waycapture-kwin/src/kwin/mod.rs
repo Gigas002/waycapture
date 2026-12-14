@@ -6,8 +6,7 @@ use std::io::Read;
 use std::os::fd::OwnedFd;
 
 use waycapture_core::{Frame, LogicalRegion, PixelFormat, Region, Size, Transform};
-use zbus::blocking::Connection;
-use zbus::zvariant::{Fd, OwnedValue, Value};
+use zbus::{Connection, Fd, OwnedVariant, Variant};
 
 use crate::Error;
 use crate::format::pixel_format;
@@ -71,8 +70,8 @@ pub struct KWin {
 }
 
 /// The reply's `key` as a `T`.
-fn value<T: TryFrom<OwnedValue>>(
-    reply: &HashMap<String, OwnedValue>,
+fn value<T: TryFrom<OwnedVariant>>(
+    reply: &HashMap<String, OwnedVariant>,
     key: &'static str,
 ) -> Result<T, Error> {
     reply
@@ -83,7 +82,7 @@ fn value<T: TryFrom<OwnedValue>>(
 }
 
 /// The shot a reply describes, over the bytes read from the pipe.
-pub(crate) fn shot(reply: &HashMap<String, OwnedValue>, data: Vec<u8>) -> Result<Shot, Error> {
+pub(crate) fn shot(reply: &HashMap<String, OwnedVariant>, data: Vec<u8>) -> Result<Shot, Error> {
     let kind: String = value(reply, "type")?;
     if kind != "raw" {
         return Err(Error::Reply("raw image type"));
@@ -112,21 +111,21 @@ pub(crate) fn shot(reply: &HashMap<String, OwnedValue>, data: Vec<u8>) -> Result
 /// Calls `method` with `body` on `conn`: the reply's values.
 macro_rules! call {
     ($conn:expr, $method:literal, $body:expr $(,)?) => {
-        $conn
-            .call_method(Some(DESTINATION), PATH, Some(INTERFACE), $method, $body)
-            .and_then(|reply| reply.body().deserialize::<HashMap<String, OwnedValue>>())
+        zbus::block_on($conn.call_method(Some(DESTINATION), PATH, Some(INTERFACE), $method, $body))
+            .and_then(|reply| reply.body().deserialize::<HashMap<String, OwnedVariant>>())
             .map_err(|e| e.to_string())
     };
 }
 
 impl KWin {
-    /// KWin on the session bus.
+    /// KWin on the session bus. Calls block the calling thread, which drives the connection
+    /// meanwhile (`zbus::block_on`); not for use inside an async runtime's task.
     ///
     /// # Errors
     ///
     /// [`Error::Bus`] without a session bus.
     pub fn connect() -> Result<Self, Error> {
-        Connection::session()
+        zbus::block_on(Connection::session())
             .map(Self::with_connection)
             .map_err(|e| Error::Bus(e.to_string()))
     }
@@ -152,9 +151,9 @@ impl KWin {
             read.read_to_end(&mut data).map(|_| data)
         });
         let write: OwnedFd = write.into();
-        let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-        options.insert("include-cursor", Value::from(cursor));
-        options.insert("native-resolution", Value::from(true));
+        let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+        options.insert("include-cursor", Variant::from(cursor));
+        options.insert("native-resolution", Variant::from(true));
         let pipe = Fd::from(&write);
         let (method, reply) = match target {
             Target::Screen(name) => (

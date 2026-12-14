@@ -4,7 +4,7 @@
 use waycapture_core::{Frame, image::DynamicImage};
 use waycapture_wayland::region::{LogicalRegion, Position, Region, Size};
 use waycapture_wayland::testing::{ONE, ROTATED_HIDPI, TWO};
-use waycapture_wayland::{Error, FrameMemory, Shot, WayshotTarget, sway_or_skip};
+use waycapture_wayland::{CaptureTarget, Error, FrameMemory, Shot, sway_or_skip};
 
 /// What a test checks of a capture: the image `waycapture-core` makes of it.
 trait IntoImage {
@@ -27,7 +27,7 @@ impl IntoImage for Frame<FrameMemory> {
 #[test]
 fn connects_and_lists_outputs_with_populated_fields() {
     let sway = sway_or_skip!(ONE);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     let outputs = conn.get_all_outputs();
     assert_eq!(outputs.len(), 1);
     let output = &outputs[0];
@@ -51,7 +51,7 @@ fn connects_and_lists_outputs_with_populated_fields() {
 #[test]
 fn refresh_outputs_and_toplevels_and_try_clone_succeed() {
     let sway = sway_or_skip!(ONE);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     let name_before = conn.get_all_outputs()[0].info.name.clone();
     conn.refresh_outputs().expect("refresh outputs");
     assert!(
@@ -71,7 +71,7 @@ fn refresh_outputs_and_toplevels_and_try_clone_succeed() {
 #[test]
 fn screenshot_all_single_output_and_region_produce_expected_sizes() {
     let sway = sway_or_skip!(ONE);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
 
     let all = conn.screenshot_all(false).expect("screenshot_all").image();
     assert_eq!((all.width(), all.height()), (1280, 720));
@@ -107,9 +107,9 @@ fn screenshot_all_single_output_and_region_produce_expected_sizes() {
 #[test]
 fn available_formats_and_frame_captures_succeed() {
     let sway = sway_or_skip!(ONE);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     let outputs = conn.get_all_outputs().to_vec();
-    let target = WayshotTarget::Screen(outputs[0].wl_output.clone());
+    let target = CaptureTarget::Screen(outputs[0].wl_output.clone());
     let formats = conn
         .get_available_frame_formats(&target)
         .expect("available formats");
@@ -125,7 +125,7 @@ fn available_formats_and_frame_captures_succeed() {
 #[test]
 fn rotated_hidpi_output_captures_at_full_rotated_resolution() {
     let sway = sway_or_skip!(ROTATED_HIDPI);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     let all = conn
         .screenshot_all(false)
         .expect("rotated hidpi capture")
@@ -141,7 +141,7 @@ fn rotated_hidpi_output_captures_at_full_rotated_resolution() {
 #[test]
 fn region_on_scale_1_output_beside_scale_2_stays_at_scale_1() {
     let sway = sway_or_skip!(TWO);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     let region = LogicalRegion {
         inner: Region {
             position: Position { x: 100, y: 100 },
@@ -162,8 +162,8 @@ fn region_on_scale_1_output_beside_scale_2_stays_at_scale_1() {
 #[test]
 fn dmabuf_capture_errors_without_dmabuf_connection() {
     let sway = sway_or_skip!(ONE);
-    let conn = sway.wayshot();
-    let target = WayshotTarget::Screen(conn.get_all_outputs()[0].wl_output.clone());
+    let conn = sway.capture();
+    let target = CaptureTarget::Screen(conn.get_all_outputs()[0].wl_output.clone());
     assert!(matches!(
         conn.capture_target_frame_dmabuf(&target, false, None),
         Err(Error::NoDMAStateError)
@@ -225,7 +225,7 @@ fn captures_and_unsupported_formats_destroy_all_protocol_objects() {
 fn protocol_balance_child() {
     use wayland_client::protocol::wl_shm;
 
-    let conn = waycapture_wayland::WayshotConnection::new().expect("connect to private sway");
+    let conn = waycapture_wayland::CaptureConnection::new().expect("connect to private sway");
     let outputs = conn.get_all_outputs().to_vec();
     let shot = conn.screenshot_all(false).expect("screenshot_all").image();
     assert_eq!((shot.width(), shot.height()), (1280, 720));
@@ -247,7 +247,7 @@ fn protocol_balance_child() {
 #[test]
 fn an_output_plugged_in_shows_up_on_refresh_and_captures() {
     let sway = sway_or_skip!(ONE);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     assert_eq!(conn.get_all_outputs().len(), 1);
 
     sway.swaymsg(&["create_output"]);
@@ -279,7 +279,7 @@ fn an_output_plugged_in_shows_up_on_refresh_and_captures() {
 #[test]
 fn an_output_unplugged_is_gone_on_refresh() {
     let sway = sway_or_skip!(TWO);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     assert_eq!(conn.get_all_outputs().len(), 2);
 
     sway.swaymsg(&["output HEADLESS-2 unplug"]);
@@ -296,7 +296,7 @@ fn an_output_unplugged_is_gone_on_refresh() {
 fn an_open_window_is_listed_with_its_app_id_and_title() {
     let sway = sway_or_skip!(ONE);
     let _window = sway.window("waycapture.test", "A test window");
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     conn.refresh_toplevels().expect("refresh toplevels");
     let toplevels = conn.get_all_toplevels();
     let window = toplevels
@@ -313,7 +313,7 @@ fn an_open_window_is_listed_with_its_app_id_and_title() {
 fn a_window_stays_listed_across_refreshes() {
     let sway = sway_or_skip!(ONE);
     let _window = sway.window("waycapture.test", "Stays");
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     for refresh in 0..3 {
         conn.refresh_toplevels().expect("refresh toplevels");
         assert!(
@@ -329,7 +329,7 @@ fn a_window_stays_listed_across_refreshes() {
 #[test]
 fn windows_opened_or_closed_later_are_seen_on_refresh() {
     let sway = sway_or_skip!(ONE);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     let window = sway.window("waycapture.later", "Later");
     conn.refresh_toplevels().expect("refresh toplevels");
     assert!(
@@ -356,7 +356,7 @@ fn windows_opened_or_closed_later_are_seen_on_refresh() {
 fn a_window_captures_at_its_size() {
     let sway = sway_or_skip!(ONE);
     let window = sway.window("waycapture.test", "Captured");
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     if !conn.toplevel_capture_support() {
         panic!("sway offers no toplevel capture; log:\n{}", sway.log());
     }
@@ -384,10 +384,10 @@ fn dmabuf_capture_on_a_gpu_sway_has_the_output_size() {
     let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
     let node = waycapture_wayland::testing::render_node().expect("a render node");
     let conn =
-        waycapture_wayland::WayshotConnection::from_connection_with_dmabuf(sway.connect(), &node)
+        waycapture_wayland::CaptureConnection::from_connection_with_dmabuf(sway.connect(), &node)
             .expect("dmabuf connection");
     let output = conn.get_all_outputs()[0].clone();
-    let target = WayshotTarget::Screen(output.wl_output);
+    let target = CaptureTarget::Screen(output.wl_output);
     let (format, _guard, bo) = conn
         .capture_target_frame_dmabuf(&target, false, None)
         .expect("dmabuf capture");
@@ -410,7 +410,7 @@ fn a_dmabuf_connection_without_linux_dmabuf_names_the_protocol() {
         return;
     };
     let err =
-        waycapture_wayland::WayshotConnection::from_connection_with_dmabuf(sway.connect(), &node)
+        waycapture_wayland::CaptureConnection::from_connection_with_dmabuf(sway.connect(), &node)
             .expect_err("no linux-dmabuf on a pixman sway");
     assert!(
         matches!(&err, Error::ProtocolNotFound(name) if name.contains("zwp_linux_dmabuf_v1")),
@@ -421,7 +421,7 @@ fn a_dmabuf_connection_without_linux_dmabuf_names_the_protocol() {
 #[test]
 fn an_output_captured_into_an_shm_buffer_carries_the_output_transform() {
     let sway = sway_or_skip!(ROTATED_HIDPI);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     let output = conn.get_all_outputs()[0].clone();
     let buffer = conn
         .capture_output_buffer_shm(&output, false)
@@ -435,7 +435,7 @@ fn an_output_captured_into_an_shm_buffer_carries_the_output_transform() {
 #[test]
 fn the_compositor_names_its_gpu_and_outputs_are_captured_into_dmabufs() {
     let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     assert!(
         conn.use_compositor_dmabuf().expect("ask for the device"),
         "a GPU sway names its device"
@@ -452,23 +452,30 @@ fn the_compositor_names_its_gpu_and_outputs_are_captured_into_dmabufs() {
 #[test]
 fn a_dmabuf_buffer_carries_the_transform_the_frame_reports_not_the_output_s() {
     let sway = waycapture_wayland::sway_gpu_or_skip!(ROTATED_HIDPI);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     assert!(conn.use_compositor_dmabuf().expect("ask for the device"));
     let mut output = conn.get_all_outputs()[0].clone();
+    // What the frame reports, as the shm path reads it (sway's `transform 90` is wl_output's
+    // 270).
+    let turned = conn
+        .capture_output_buffer_shm(&output, false)
+        .expect("shm buffer capture")
+        .transform();
+    assert_ne!(turned, waycapture_core::Transform::Normal);
     // The frame says how the buffer is turned; an output's transform can disagree (Hyprland).
     output.info.transform = waycapture_core::Transform::Normal;
     let buffer = conn
         .capture_output_buffer_dmabuf(&output, false)
         .expect("dmabuf buffer capture");
     assert!(buffer.is_dmabuf());
-    assert_eq!(buffer.transform(), waycapture_core::Transform::Rotate90);
+    assert_eq!(buffer.transform(), turned);
 }
 
 #[cfg(feature = "dmabuf")]
 #[test]
 fn a_software_compositor_without_a_device_keeps_captures_in_shm() {
     let sway = sway_or_skip!(ONE);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     if conn.use_compositor_dmabuf().expect("ask for the device") {
         // This sway renders on a GPU after all: nothing to check.
         return;
@@ -484,12 +491,12 @@ fn a_software_compositor_without_a_device_keeps_captures_in_shm() {
 #[test]
 fn a_dmabuf_buffer_is_allocated_on_the_compositor_s_gpu() {
     let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
-    let mut conn = sway.wayshot();
+    let mut conn = sway.capture();
     assert!(conn.use_compositor_dmabuf().expect("ask for the device"));
     // A format and modifiers the compositor offers (NVIDIA has no linear layout).
     let output = conn.get_all_outputs()[0].wl_output.clone();
     let (state, frame) = conn
-        .capture_target_frame_get_state(&WayshotTarget::Screen(output), false, None)
+        .capture_target_frame_get_state(&CaptureTarget::Screen(output), false, None)
         .expect("buffer constraints");
     frame.destroy();
     let offered = state
@@ -517,7 +524,7 @@ fn a_dmabuf_buffer_is_allocated_on_the_compositor_s_gpu() {
 #[test]
 fn allocating_a_dmabuf_without_a_device_is_an_error() {
     let sway = sway_or_skip!(ONE);
-    let conn = sway.wayshot();
+    let conn = sway.capture();
     assert!(matches!(
         conn.allocate_dmabuf_buffer(u32::from_le_bytes(*b"XR24"), (64, 32), &[]),
         Err(Error::NoDMAStateError)
@@ -576,7 +583,7 @@ fn a_region_on_no_output_is_named() {
         },
     };
     // It was `Error::NoOutputs`, "no outputs supplied".
-    let err = sway.wayshot().screenshot(region, false).unwrap_err();
+    let err = sway.capture().screenshot(region, false).unwrap_err();
     assert!(
         matches!(err, Error::RegionOnNoOutput(r) if r == region),
         "{err}"
@@ -600,7 +607,7 @@ fn a_region_off_the_desktop_is_clipped_to_the_outputs_bounding_box() {
             },
         },
     };
-    let shot = sway.wayshot().screenshot(region, false).expect("capture");
+    let shot = sway.capture().screenshot(region, false).expect("capture");
     // It was the region as asked, 2000x1000, transparent beyond the desktop.
     let clipped = LogicalRegion {
         inner: Region {
@@ -626,7 +633,7 @@ fn a_region_off_the_desktop_is_clipped_to_the_outputs_bounding_box() {
 fn the_compositor_s_render_node_is_known_once_its_dmabufs_are_used() {
     let sway = waycapture_wayland::sway_gpu_or_skip!(ONE);
     let mut conn =
-        waycapture_wayland::WayshotConnection::from_connection(sway.connect()).expect("connect");
+        waycapture_wayland::CaptureConnection::from_connection(sway.connect()).expect("connect");
     assert_eq!(conn.dmabuf_render_node(), None);
     assert!(
         conn.use_compositor_dmabuf().expect("ask"),

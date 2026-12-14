@@ -1,6 +1,6 @@
 # Architecture
 
-How wayshot is structured, and what must hold before any change is committed. These are
+How waycapture is structured, and what must hold before any change is committed. These are
 rules, not suggestions: "must" means a reviewer (or an audit) treats a violation as a
 defect. When a rule doesn't fit, change this document in the same commit and record why in
 [`DECISIONS.md`](DECISIONS.md). The rules come from the rust template; §0 says how they map
@@ -462,7 +462,9 @@ Recurring defects found by audits of projects built this way. Check new code aga
 ### 10.1 Latest versions
 
 Use the latest stable release of every dependency; versions live in
-`[workspace.dependencies]`. Dependabot proposes all updates in one weekly pull request
+`[workspace.dependencies]`. A version names only its major (`clap = "4"`, not
+`"4.6"`; `smithay-client-toolkit = "0.21"`, as `0.x` minors are majors): `Cargo.lock` pins
+the release built. Dependabot proposes all updates in one weekly pull request
 (one for Cargo, one for GitHub Actions); apply it once CI passes, fixing what a major
 breaks in the same pull request.
 

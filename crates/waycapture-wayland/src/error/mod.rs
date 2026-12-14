@@ -64,7 +64,7 @@ pub enum Error {
     ProtocolNotFound(String),
     /// DMA-BUF capture was requested without initializing DMA-BUF support.
     #[error(
-        "dmabuf configuration not initialized. Did you not use Wayshot::from_connection_with_dmabuf()?"
+        "dmabuf configuration not initialized. Did you not use CaptureConnection::from_connection_with_dmabuf()?"
     )]
     NoDMAStateError,
     /// The compositor advertised an unrecognized DRM fourcc format code.

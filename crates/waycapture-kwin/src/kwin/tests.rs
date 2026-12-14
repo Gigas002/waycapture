@@ -1,20 +1,20 @@
 use super::*;
 
-fn reply(pairs: &[(&str, Value<'_>)]) -> HashMap<String, OwnedValue> {
+fn reply(pairs: &[(&str, Variant<'_>)]) -> HashMap<String, OwnedVariant> {
     pairs
         .iter()
         .map(|(k, v)| (k.to_string(), v.try_to_owned().unwrap()))
         .collect()
 }
 
-fn raw(width: u32, height: u32, stride: u32, format: u32) -> HashMap<String, OwnedValue> {
+fn raw(width: u32, height: u32, stride: u32, format: u32) -> HashMap<String, OwnedVariant> {
     reply(&[
-        ("type", Value::from("raw")),
-        ("width", Value::from(width)),
-        ("height", Value::from(height)),
-        ("stride", Value::from(stride)),
-        ("format", Value::from(format)),
-        ("scale", Value::from(2.0)),
+        ("type", Variant::from("raw")),
+        ("width", Variant::from(width)),
+        ("height", Variant::from(height)),
+        ("stride", Variant::from(stride)),
+        ("format", Variant::from(format)),
+        ("scale", Variant::from(2.0)),
     ])
 }
 

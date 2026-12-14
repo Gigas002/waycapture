@@ -1,4 +1,4 @@
-use crate::WayshotTarget;
+use crate::CaptureTarget;
 use crate::region::TopLevel;
 use std::mem;
 use std::os::unix::net::UnixStream;
@@ -26,30 +26,30 @@ fn inert_toplevel_handle() -> ExtForeignToplevelHandleV1 {
 }
 
 #[test]
-fn wayshot_target_screen_is_not_alive_when_inert() {
+fn capture_target_screen_is_not_alive_when_inert() {
     let output = inert_wl_output();
-    let target = WayshotTarget::Screen(output);
+    let target = CaptureTarget::Screen(output);
     // Inert objects are not alive
     assert!(!target.is_alive());
     mem::forget(target);
 }
 
 #[test]
-fn wayshot_target_toplevel_is_not_alive_when_inert() {
+fn capture_target_toplevel_is_not_alive_when_inert() {
     let handle = inert_toplevel_handle();
-    let target = WayshotTarget::Toplevel(handle);
+    let target = CaptureTarget::Toplevel(handle);
     assert!(!target.is_alive());
     mem::forget(target);
 }
 
 #[test]
-fn wayshot_target_from_toplevel() {
+fn capture_target_from_toplevel() {
     let handle = inert_toplevel_handle();
     let toplevel = TopLevel::new(handle);
-    let target = WayshotTarget::from(toplevel);
+    let target = CaptureTarget::from(toplevel);
     match target {
-        WayshotTarget::Toplevel(_) => {}
-        _ => panic!("expected WayshotTarget::Toplevel"),
+        CaptureTarget::Toplevel(_) => {}
+        _ => panic!("expected CaptureTarget::Toplevel"),
     }
     mem::forget(target);
 }

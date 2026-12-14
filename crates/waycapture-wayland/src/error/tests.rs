@@ -28,8 +28,8 @@ fn test_display_invalid_color() {
 #[test]
 fn test_from_io_error() {
     let io_error = std::io::Error::other("test error");
-    let wayshot_error: Error = io_error.into();
-    match wayshot_error {
+    let capture_error: Error = io_error.into();
+    match capture_error {
         Error::Io(_) => {}
         _ => panic!("Expected Error::Io(...)"),
     }
@@ -42,8 +42,8 @@ fn test_from_dispatch_error_bad_message() {
         interface: "test_interface",
         opcode: 2,
     };
-    let wayshot_error: Error = dispatch_error.into();
-    match wayshot_error {
+    let capture_error: Error = dispatch_error.into();
+    match capture_error {
         Error::Dispatch(DispatchError::BadMessage { .. }) => {}
         _ => panic!("Expected Error::Dispatch(DispatchError::BadMessage)"),
     }
@@ -59,8 +59,8 @@ fn test_from_dispatch_error_backend() {
     };
     let wayland_error = WaylandError::Protocol(protocol_error);
     let dispatch_error = DispatchError::Backend(wayland_error);
-    let wayshot_error: Error = dispatch_error.into();
-    match wayshot_error {
+    let capture_error: Error = dispatch_error.into();
+    match capture_error {
         Error::Dispatch(DispatchError::Backend(WaylandError::Protocol(_))) => {}
         _ => panic!("Expected Error::Dispatch(DispatchError::Backend(...))"),
     }
@@ -69,8 +69,8 @@ fn test_from_dispatch_error_backend() {
 #[test]
 fn test_from_bind_error_uv() {
     let bind_error = BindError::UnsupportedVersion;
-    let wayshot_error: Error = bind_error.into();
-    match wayshot_error {
+    let capture_error: Error = bind_error.into();
+    match capture_error {
         Error::Bind(BindError::UnsupportedVersion) => {}
         _ => panic!("Expected Error::Bind(BindError::UnsupportedVersion)"),
     }
@@ -79,8 +79,8 @@ fn test_from_bind_error_uv() {
 #[test]
 fn test_from_bind_error_np() {
     let bind_error = BindError::NotPresent;
-    let wayshot_error: Error = bind_error.into();
-    match wayshot_error {
+    let capture_error: Error = bind_error.into();
+    match capture_error {
         Error::Bind(BindError::NotPresent) => {}
         _ => panic!("Expected Error::Bind(BindError::NotPresent)"),
     }
@@ -96,8 +96,8 @@ fn test_from_global_backend_protocol() {
     };
     let wayland_error = WaylandError::Protocol(protocol_error);
     let global_error = GlobalError::Backend(wayland_error);
-    let wayshot_error: Error = global_error.into();
-    match wayshot_error {
+    let capture_error: Error = global_error.into();
+    match capture_error {
         Error::Global(GlobalError::Backend(WaylandError::Protocol(_))) => {}
         _ => panic!("Expected Error::Global(GlobalError::Backend(...))"),
     }
@@ -107,8 +107,8 @@ fn test_from_global_backend_protocol() {
 fn test_from_global_invalid_id() {
     let invalid_struct = InvalidId;
     let global_error = GlobalError::InvalidId(invalid_struct);
-    let wayshot_error: Error = global_error.into();
-    match wayshot_error {
+    let capture_error: Error = global_error.into();
+    match capture_error {
         Error::Global(GlobalError::InvalidId(_)) => {}
         _ => panic!("Expected Error::Global(GlobalError::InvalidId(...))"),
     }
@@ -117,8 +117,8 @@ fn test_from_global_invalid_id() {
 #[test]
 fn test_from_connect_error_nwl() {
     let connect_error = ConnectError::NoWaylandLib;
-    let wayshot_error: Error = connect_error.into();
-    match wayshot_error {
+    let capture_error: Error = connect_error.into();
+    match capture_error {
         Error::Connect(ConnectError::NoWaylandLib) => {}
         _ => panic!("Expected Error::Connect(ConnectError::NoWaylandLib)"),
     }
@@ -127,8 +127,8 @@ fn test_from_connect_error_nwl() {
 #[test]
 fn test_from_connect_error_ncp() {
     let connect_error = ConnectError::NoCompositor;
-    let wayshot_error: Error = connect_error.into();
-    match wayshot_error {
+    let capture_error: Error = connect_error.into();
+    match capture_error {
         Error::Connect(ConnectError::NoCompositor) => {}
         _ => panic!("Expected Error::Connect(ConnectError::NoCompositor)"),
     }
@@ -137,8 +137,8 @@ fn test_from_connect_error_ncp() {
 #[test]
 fn test_from_connect_error_ifd() {
     let connect_error = ConnectError::InvalidFd;
-    let wayshot_error: Error = connect_error.into();
-    match wayshot_error {
+    let capture_error: Error = connect_error.into();
+    match capture_error {
         Error::Connect(ConnectError::InvalidFd) => {}
         _ => panic!("Expected Error::Connect(ConnectError::InvalidFd)"),
     }
@@ -168,7 +168,7 @@ fn test_display_protocol_not_found() {
 #[test]
 fn test_display_no_dma_state_error() {
     let err = Error::NoDMAStateError;
-    let expected_msg = "dmabuf configuration not initialized. Did you not use Wayshot::from_connection_with_dmabuf()?";
+    let expected_msg = "dmabuf configuration not initialized. Did you not use CaptureConnection::from_connection_with_dmabuf()?";
     assert_eq!(err.to_string(), expected_msg);
 }
 
@@ -176,8 +176,8 @@ fn test_display_no_dma_state_error() {
 #[test]
 fn test_from_unrecognised_fourcc() {
     let fourcc_error = UnrecognizedFourcc(42);
-    let wayshot_error: Error = fourcc_error.into();
-    match wayshot_error {
+    let capture_error: Error = fourcc_error.into();
+    match capture_error {
         Error::UnrecognizedColorCode(UnrecognizedFourcc(42)) => {}
         _ => panic!("Expected Error::UnrecognizedColorCode(UnrecognizedFourcc(42))"),
     }
