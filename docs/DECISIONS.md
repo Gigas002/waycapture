@@ -303,3 +303,17 @@ older entries stay as they were written. The deploy workflows moved as they were
 **Decision** (mine): `scripts/check_crates.py` checks the use of crates the rules table
 names but another repository holds (the waycapture crates) like a member's, so the
 dependency rules still hold across repositories.
+
+## 2026-12-14 Review fixes: zbus 6, major-only versions, self-contained names, changelogs
+
+**Decisions** (the user's, from their review and a QA): waycapture-kwin moves to `zbus` 6.
+zbus 6 has no blocking API and no `async-io` feature: the client runs its calls to
+completion with zbus's own runtime (`zbus::block_on`, feature `default-rt`) on the calling
+thread, and stays off tokio. Dependencies name only their major version (`clap = "4"`, not
+`"4.6"`); a `0.x` version keeps its minor (`"0.21"`), which is its major. The API names no
+consumer: `WayshotConnection`, `WayshotTarget`, `WayshotFrame` and `WayshotRegisters`
+become `CaptureConnection`, `CaptureTarget`, `CaptureFrame` and `CaptureGlobals`, and the
+live-test switches `WAYSHOT_LIVE_TESTS`, `WAYSIP_LIVE_TESTS` and `WAYSHOT_KWIN_TESTS`
+become `WAYCAPTURE_LIVE_TESTS` and `WAYCAPTURE_KWIN_TESTS`. The changelog keeps only this
+repository's releases, from 0.1.0. **Why**: the user's review. **Cost**: the renames break
+the API (0.2.0), and every tool repository follows.

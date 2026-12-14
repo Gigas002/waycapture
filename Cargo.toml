@@ -27,8 +27,9 @@ rustix = "1.1"
 smithay-client-toolkit = { version = "0.21", default-features = false }
 tempfile = "3.27"
 thiserror = "2"
-# KWin's ScreenShot2 (waycapture-kwin): blocking calls; async-io, not tokio.
-zbus = { version = "5.19", default-features = false, features = ["blocking-api", "async-io"] }
+# KWin's ScreenShot2 (waycapture-kwin): async calls run to completion with zbus's own
+# runtime (`zbus::block_on`), not tokio.
+zbus = { version = "6", default-features = false, features = ["default-rt"] }
 tracing = "0.1"
 wayland-backend = { version = "0.3", features = ["client_system"] }
 wayland-client = "0.31"

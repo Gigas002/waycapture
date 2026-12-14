@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- waycapture-kwin: `zbus` 6. Its blocking API is gone: calls run to completion on the calling
+  thread with zbus's own runtime (`zbus::block_on`); `KWin::with_connection` and the
+  harness's `connect_bus` take and give an async `zbus::Connection`.
+
 ## [0.1.1] - 2026-12-13
 
 ### Fixed

@@ -199,18 +199,17 @@ impl KWin {
         };
         let conn = kwin.connect_bus();
         wait_for("KWin's ScreenShot2 on the bus", || {
-            let has: bool = conn
-                .call_method(
-                    Some("org.freedesktop.DBus"),
-                    "/org/freedesktop/DBus",
-                    Some("org.freedesktop.DBus"),
-                    "NameHasOwner",
-                    &("org.kde.KWin",),
-                )
-                .ok()?
-                .body()
-                .deserialize()
-                .ok()?;
+            let has: bool = zbus::block_on(conn.call_method(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                Some("org.freedesktop.DBus"),
+                "NameHasOwner",
+                &("org.kde.KWin",),
+            ))
+            .ok()?
+            .body()
+            .deserialize()
+            .ok()?;
             has.then_some(())
         });
         Some(kwin)
@@ -242,9 +241,8 @@ impl KWin {
     /// # Panics
     ///
     /// When it can't be made.
-    pub fn connect_bus(&self) -> zbus::blocking::Connection {
-        zbus::blocking::connection::Builder::address(self.bus.as_str())
-            .and_then(|b| b.build())
+    pub fn connect_bus(&self) -> zbus::Connection {
+        zbus::block_on(zbus::connection::Builder::address(self.bus.as_str()).build())
             .expect("connect to the private bus")
     }
 
