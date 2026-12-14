@@ -20,12 +20,12 @@ waycapture-core = { version = "0.1.1", path = "./crates/waycapture-core" }
 drm = "0.15"
 # The fork on `drm` 0.15, so one `drm` is built, until crates.io `gbm` updates
 # (DECISIONS.md, 2026-12-13).
-gbm = { version = "0.18.0", git = "https://github.com/alterization/g", branch = "master" }
+gbm = { version = "0.18", git = "https://github.com/alterization/g", branch = "master" }
 image = { version = "0.25", default-features = false }
 memmap2 = "0.9"
-rustix = "1.1"
+rustix = "1"
 smithay-client-toolkit = { version = "0.21", default-features = false }
-tempfile = "3.27"
+tempfile = "3"
 thiserror = "2"
 # KWin's ScreenShot2 (waycapture-kwin): async calls run to completion with zbus's own
 # runtime (`zbus::block_on`), not tokio.
