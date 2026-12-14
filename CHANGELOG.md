@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   thread with zbus's own runtime (`zbus::block_on`); `KWin::with_connection` and the
   harness's `connect_bus` take and give an async `zbus::Connection`.
 - Dependency requirements name only the major version (`rustix = "1"`, `tempfile = "3"`).
+- **Breaking**: the API names no consumer. waycapture-wayland's `WayshotConnection`,
+  `WayshotTarget` and `WayshotFrame` are `CaptureConnection`, `CaptureTarget` and
+  `CaptureFrame`; the test harness's `Sway::wayshot` is `Sway::capture`. Live tests run
+  when `WAYCAPTURE_LIVE_TESTS=1` (was `WAYSHOT_LIVE_TESTS` or `WAYSIP_LIVE_TESTS`) and
+  KWin's when `WAYCAPTURE_KWIN_TESTS=1` (was `WAYSHOT_KWIN_TESTS`).
 
 ## [0.1.1] - 2026-12-13
 

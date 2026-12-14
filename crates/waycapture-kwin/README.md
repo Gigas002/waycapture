@@ -11,7 +11,7 @@ KWin can restrict ScreenShot2 to installed programs whose `.desktop` file has
 ship one.
 
 With `testing`, a private headless KWin (`kwin_wayland --virtual`) on a private
-`dbus-daemon` for live tests: they skip without either, unless `WAYSHOT_KWIN_TESTS=1`.
+`dbus-daemon` for live tests: they skip without either, unless `WAYCAPTURE_KWIN_TESTS=1`.
 
 | Module | What |
 | ------ | ---- |

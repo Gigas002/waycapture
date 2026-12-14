@@ -6,10 +6,8 @@ on:
 
 env:
   CARGO_TERM_COLOR: always
-  # Live tests start their own private headless sway; missing sway (or, for waysip, grim)
-  # is a failure here.
-  WAYSHOT_LIVE_TESTS: "1"
-  WAYSIP_LIVE_TESTS: "1"
+  # Live tests start their own private headless sway; missing sway is a failure here.
+  WAYCAPTURE_LIVE_TESTS: "1"
 
 permissions:
   contents: read
@@ -58,7 +56,7 @@ jobs:
   #   strategy:
   #     fail-fast: false
   #     matrix:
-  #       package: [waycapture-core, waycapture-wayland, wayshot]
+  #       package: [waycapture-core, waycapture-wayland, waycapture-kwin]
   #
   #   name: codecov (${{ matrix.package }})
   #   runs-on: ubuntu-latest

@@ -1,11 +1,11 @@
 //! Checks whether the active Wayland compositor supports toplevel capture.
 
-use waycapture_wayland::WayshotConnection;
+use waycapture_wayland::CaptureConnection;
 fn main() {
-    let wayshot_conn = WayshotConnection::new().unwrap();
+    let capture_conn = CaptureConnection::new().unwrap();
 
     println!(
         "toplevel image copy supported: {}",
-        wayshot_conn.toplevel_capture_support()
+        capture_conn.toplevel_capture_support()
     );
 }

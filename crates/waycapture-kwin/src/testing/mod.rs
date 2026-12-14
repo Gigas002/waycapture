@@ -8,7 +8,7 @@
 //! runs at once across test processes, KWin or sway. Programs run with [`KWin::command`] find a `.desktop`
 //! file granting them ScreenShot2, as an installed program has (the headless KWin 6.8.4
 //! answers without one). Without
-//! `kwin_wayland` or `dbus-daemon`, tests skip unless `WAYSHOT_KWIN_TESTS=1`, where they
+//! `kwin_wayland` or `dbus-daemon`, tests skip unless `WAYCAPTURE_KWIN_TESTS=1`, where they
 //! fail.
 
 use std::path::{Path, PathBuf};
@@ -30,9 +30,9 @@ macro_rules! kwin_or_skip {
 /// The output's name and size.
 pub const OUTPUT: (&str, u32, u32) = ("Virtual-0", 1280, 720);
 
-/// Whether KWin live tests must run rather than skip: `WAYSHOT_KWIN_TESTS=1`.
+/// Whether KWin live tests must run rather than skip: `WAYCAPTURE_KWIN_TESTS=1`.
 pub fn kwin_tests_required() -> bool {
-    std::env::var("WAYSHOT_KWIN_TESTS").is_ok_and(|v| v == "1")
+    std::env::var("WAYCAPTURE_KWIN_TESTS").is_ok_and(|v| v == "1")
 }
 
 /// Waits up to 20 seconds for `f` to give a value.
@@ -125,7 +125,7 @@ impl KWin {
         if !installed {
             assert!(
                 !kwin_tests_required(),
-                "WAYSHOT_KWIN_TESTS=1 but kwin_wayland or dbus-daemon is missing"
+                "WAYCAPTURE_KWIN_TESTS=1 but kwin_wayland or dbus-daemon is missing"
             );
             eprintln!("skipped: no kwin_wayland or dbus-daemon for KWin live tests");
             return None;

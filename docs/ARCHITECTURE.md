@@ -1,6 +1,6 @@
 # Architecture
 
-How wayshot is structured, and what must hold before any change is committed. These are
+How waycapture is structured, and what must hold before any change is committed. These are
 rules, not suggestions: "must" means a reviewer (or an audit) treats a violation as a
 defect. When a rule doesn't fit, change this document in the same commit and record why in
 [`DECISIONS.md`](DECISIONS.md). The rules come from the rust template; §0 says how they map

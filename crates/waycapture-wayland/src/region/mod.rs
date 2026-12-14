@@ -34,7 +34,7 @@ pub struct TopLevel {
     /// Compositor-assigned unique identifier.
     pub identifier: String,
     /// Whether the toplevel was open when listed: always `true` for toplevels from
-    /// [`crate::WayshotConnection::get_all_toplevels`]. Once the window closes, its `handle`
+    /// [`crate::CaptureConnection::get_all_toplevels`]. Once the window closes, its `handle`
     /// is destroyed (`handle.is_alive()` is `false`) and the next refresh drops it.
     pub active: bool,
 }

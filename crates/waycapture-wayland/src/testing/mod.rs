@@ -4,9 +4,8 @@
 //! in parallel and never touch the desktop session (`WAYLAND_DISPLAY` is ignored). At most
 //! one sway per two CPUs runs at once across test processes via lock files in a shared
 //! slots directory (`CARGO_TARGET_TMPDIR`), and at most [`GPU_SLOTS`] GPU-rendered ones
-//! (many at once have crashed an NVIDIA GPU, needing a reset). Without `sway`, tests skip unless a family's
-//! live-test variable is `1` (`WAYSHOT_LIVE_TESTS` or `WAYSIP_LIVE_TESTS`, as in CI), where
-//! missing `sway` fails the test.
+//! (many at once have crashed an NVIDIA GPU, needing a reset). Without `sway`, tests skip unless
+//! `WAYCAPTURE_LIVE_TESTS=1` (as in CI), where missing `sway` fails the test.
 
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
@@ -16,7 +15,7 @@ use std::time::{Duration, Instant};
 use wayland_client::Connection;
 
 #[cfg(feature = "capture")]
-use crate::WayshotConnection;
+use crate::CaptureConnection;
 
 /// One output: 1280x720 at scale 1.
 pub const ONE: &[&str] = &["output HEADLESS-1 resolution 1280x720 position 0 0 scale 1"];
@@ -60,7 +59,7 @@ macro_rules! sway_gpu_or_skip {
 /// If the temporary directory cannot be created.
 pub fn temp_home() -> (tempfile::TempDir, PathBuf) {
     let dir = tempfile::Builder::new()
-        .prefix("wayshot-home")
+        .prefix("waycapture-home")
         .tempdir()
         .expect("create temp home");
     let path = dir.path().to_path_buf();
@@ -89,12 +88,9 @@ pub fn render_node() -> Option<PathBuf> {
     })
 }
 
-/// Whether live tests must run rather than skip: `WAYSHOT_LIVE_TESTS=1` or
-/// `WAYSIP_LIVE_TESTS=1`, as in CI.
+/// Whether live tests must run rather than skip: `WAYCAPTURE_LIVE_TESTS=1`, as in CI.
 pub fn live_tests_required() -> bool {
-    ["WAYSHOT_LIVE_TESTS", "WAYSIP_LIVE_TESTS"]
-        .iter()
-        .any(|name| std::env::var_os(name).is_some_and(|v| v == "1"))
+    std::env::var_os("WAYCAPTURE_LIVE_TESTS").is_some_and(|v| v == "1")
 }
 
 /// Polls `f` until it returns `Some`, for up to 10 seconds.
@@ -220,7 +216,7 @@ impl Sway {
         let gpu_slot = gpu.map(|_| Slot::take(slots, "gpu-slot", GPU_SLOTS));
         let slot = Slot::sway(slots);
         let runtime = tempfile::Builder::new()
-            .prefix("wayshot-live")
+            .prefix("waycapture-live")
             .tempdir()
             .expect("create runtime dir");
         let conf = runtime.path().join("sway.conf");
@@ -308,15 +304,15 @@ impl Sway {
             .unwrap_or_else(|| panic!("connect to sway failed; log:\n{}", self.log()))
     }
 
-    /// Opens a [`WayshotConnection`] connected to this private sway.
+    /// Opens a [`CaptureConnection`] connected to this private sway.
     #[cfg(feature = "capture")]
     ///
     /// # Panics
     ///
     /// If connecting or binding Wayland protocols fails.
-    pub fn wayshot(&self) -> WayshotConnection {
-        WayshotConnection::from_connection(self.connect())
-            .unwrap_or_else(|e| panic!("WayshotConnection failed: {e}\nsway log:\n{}", self.log()))
+    pub fn capture(&self) -> CaptureConnection {
+        CaptureConnection::from_connection(self.connect())
+            .unwrap_or_else(|e| panic!("CaptureConnection failed: {e}\nsway log:\n{}", self.log()))
     }
 
     /// Builds a [`Command`] configured to talk only to this private sway, with an isolated

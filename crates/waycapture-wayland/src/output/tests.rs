@@ -39,13 +39,13 @@ fn an_output_shows_as_its_description() {
 }
 
 #[test]
-fn wayshot_target_from_output() {
-    let target = crate::WayshotTarget::from(output());
+fn capture_target_from_output() {
+    let target = crate::CaptureTarget::from(output());
     match &target {
-        crate::WayshotTarget::Screen(wl_output) => {
+        crate::CaptureTarget::Screen(wl_output) => {
             let _ = wl_output.version();
         }
-        crate::WayshotTarget::Toplevel(_) => panic!("Expected Screen variant"),
+        crate::CaptureTarget::Toplevel(_) => panic!("Expected Screen variant"),
     }
     mem::forget(target);
 }
