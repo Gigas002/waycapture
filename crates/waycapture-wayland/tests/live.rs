@@ -455,13 +455,20 @@ fn a_dmabuf_buffer_carries_the_transform_the_frame_reports_not_the_output_s() {
     let mut conn = sway.wayshot();
     assert!(conn.use_compositor_dmabuf().expect("ask for the device"));
     let mut output = conn.get_all_outputs()[0].clone();
+    // What the frame reports, as the shm path reads it (sway's `transform 90` is wl_output's
+    // 270).
+    let turned = conn
+        .capture_output_buffer_shm(&output, false)
+        .expect("shm buffer capture")
+        .transform();
+    assert_ne!(turned, waycapture_core::Transform::Normal);
     // The frame says how the buffer is turned; an output's transform can disagree (Hyprland).
     output.info.transform = waycapture_core::Transform::Normal;
     let buffer = conn
         .capture_output_buffer_dmabuf(&output, false)
         .expect("dmabuf buffer capture");
     assert!(buffer.is_dmabuf());
-    assert_eq!(buffer.transform(), waycapture_core::Transform::Rotate90);
+    assert_eq!(buffer.transform(), turned);
 }
 
 #[cfg(feature = "dmabuf")]
