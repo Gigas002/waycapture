@@ -317,3 +317,15 @@ live-test switches `WAYSHOT_LIVE_TESTS`, `WAYSIP_LIVE_TESTS` and `WAYSHOT_KWIN_T
 become `WAYCAPTURE_LIVE_TESTS` and `WAYCAPTURE_KWIN_TESTS`. The changelog keeps only this
 repository's releases, from 0.1.0. **Why**: the user's review. **Cost**: the renames break
 the API (0.2.0), and every tool repository follows.
+
+## 2026-12-21 Quick gate per commit, all gates before a push
+
+**Decision**: every commit passes `scripts/gates.sh quick` (formatting, clippy and tests at
+the default level); the full `scripts/gates.sh` runs once, before a push and before an
+agent reports a job done (AGENTS.md rule 1, ARCHITECTURE.md §11). **Why**: the full run
+builds clippy and the tests three times, too slow for small commits; the quick gate still
+keeps each commit building and passing its tests, so commits can be cherry-picked and
+bisected. **Alternatives**: the full gates on every commit (slow, and it pushes towards
+bigger commits); only `cargo check` and fmt per commit (a commit with a failing test can
+land). **Cost**: a failure at another feature level, in the docs or in `cargo deny` shows
+up at the end of a job instead of at the commit that caused it.
