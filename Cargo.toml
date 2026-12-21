@@ -16,7 +16,7 @@ version = "0.2.0"
 edition = "2024"
 
 [workspace.dependencies]
-waycapture-core = { version = "0.2.0", path = "./crates/waycapture-core" }
+waycapture-core = { version = "0.2", path = "./crates/waycapture-core" }
 drm = "0.15"
 # The fork on `drm` 0.15, so one `drm` is built, until crates.io `gbm` updates
 # (DECISIONS.md, 2026-12-13).
