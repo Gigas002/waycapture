@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Tags no longer publish to crates.io for now: a release is on GitHub only.
+
 ## [0.2.0] - 2026-12-14
 
 ### Changed
